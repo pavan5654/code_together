@@ -1,0 +1,27 @@
+import { executeCode, getExecutionStatus } from '../services/executionService.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { findRoomByIdentifier, isRoomMember } from '../services/roomService.js';
+import { AppError } from '../utils/AppError.js';
+
+export const status = asyncHandler(async (_req, res) => {
+  res.status(200).json({
+    success: true,
+    data: getExecutionStatus(),
+  });
+});
+
+export const run = asyncHandler(async (req, res) => {
+  if (req.body.roomId) {
+    const room = await findRoomByIdentifier(req.body.roomId);
+    if (!isRoomMember(room, req.user._id)) {
+      throw new AppError('Room membership is required to execute room code.', 403, 'FORBIDDEN');
+    }
+  }
+
+  const result = await executeCode(req.body);
+  res.status(200).json({
+    success: true,
+    data: { result },
+  });
+});
+
